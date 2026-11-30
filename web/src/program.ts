@@ -74,7 +74,8 @@ export const CALENDAR: { season: number; events: CalendarEvent[] } = {
     { date: '2026-11-22', series: 'EFE', name: 'Natalicio de la Dra. Cecilia Grierson' },
     { date: '2026-11-29', series: 'DPS', name: 'Estación Saludable Parque Los Andes' },
     { date: '2026-12-03', series: 'EFE', name: 'Día del Médico' },
-    { date: '2026-12-12', series: 'DPS', name: 'Estación Saludable Rubén Darío' },
+    { date: '2026-12-05', series: 'DPS', name: 'Estación Saludable Plaza Rubén Darío' },
+    { date: '2026-12-08', series: 'DPS', name: 'Estación Saludable Plaza Irlanda' },
     { date: '2026-12-13', series: 'EFE', name: 'Dr. Julio César Palmaz' },
   ],
 }
