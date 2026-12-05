@@ -27,9 +27,15 @@ interface ActivityStore
 
     public function findByStart(int $referenceId, string $startDate): ?Activity;
 
-    public function create(int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description): int;
+    /**
+     * @param array<string, list<string>> $programReferences
+     */
+    public function create(int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description, array $programReferences = ProgramReferences::NONE): int;
 
-    public function update(int $id, int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description): void;
+    /**
+     * @param array<string, list<string>> $programReferences
+     */
+    public function update(int $id, int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description, array $programReferences = ProgramReferences::NONE): void;
 
     public function delete(int $id): void;
 

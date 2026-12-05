@@ -698,11 +698,12 @@ export function LivePage({ activityId }: { activityId: number }) {
 
       {canExport.length > 0 && (
         <section>
-          <h3>ADIF para QRZ y LdA</h3>
+          <h3>Exportar ADIF</h3>
           <p className="hint">Todos los QSOs del operador en la actividad: los cargados acá y los de los logs subidos.</p>
           <AdifLinks
             activityId={activity.id}
             series={activity.reference.series}
+            programReferences={activity.programReferences}
             operators={canExport.map((operator) => ({ id: operator.id, label: operator.station }))}
           />
         </section>

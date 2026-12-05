@@ -1,5 +1,6 @@
 import { apiGet, apiSend, apiUrl } from './api.ts'
-import type { Activity } from './activities.ts'
+import { PROGRAMS } from './activities.ts'
+import type { Activity, Program, ProgramReferences } from './activities.ts'
 import { entityOf } from './entities.ts'
 import type { Entity } from './entities.ts'
 import type { Problem } from './logs.ts'
@@ -129,9 +130,22 @@ export function readLookup(activityId: number): Promise<Lookup> {
  * The ADIF file of all contacts of an operator in an activity, for QRZ.com and LdA (FR-LIVE-13).
  *
  * @param suffix The suffix of the station in the file, such as D, for an EFE activity away from home.
+ * @param target The program and the reference of the file (FR-LIVE-16), or null for QRZ.com and LdA.
  */
-export function adifUrl(activityId: number, operatorId: number, suffix = ''): string {
-  return apiUrl(`/activities/${activityId}/adif`, { operatorId: String(operatorId), ...(suffix ? { suffix } : {}) })
+export function adifUrl(activityId: number, operatorId: number, suffix = '', target: AdifTarget | null = null): string {
+  return apiUrl(`/activities/${activityId}/adif`, {
+    operatorId: String(operatorId),
+    ...(suffix ? { suffix } : {}),
+    ...target,
+  })
+}
+
+/** An ADIF file is for one reference of one program: POTA needs a log for each park. */
+export type AdifTarget = { program: Program; reference: string }
+
+/** The program files of an activity. The stored copy of the live page can be older than the references. */
+export function adifTargets(references: ProgramReferences | undefined): AdifTarget[] {
+  return PROGRAMS.flatMap((program) => (references?.[program] ?? []).map((reference) => ({ program, reference })))
 }
 
 /** The suffix that a user writes: uppercase, only letters and digits, 4 characters at most. */

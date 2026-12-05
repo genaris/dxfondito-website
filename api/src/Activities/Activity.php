@@ -14,6 +14,7 @@ final class Activity
      * @param string $endDate YYYY-MM-DD.
      * @param string|null $startTime HH:MM on the start date, or null for an activity without hours.
      * @param string|null $endTime HH:MM on the end date, or null for an activity without hours.
+     * @param array<string, list<string>> $programReferences The references of each program (FR-ACT-9).
      */
     public function __construct(
         public readonly int $id,
@@ -24,6 +25,7 @@ final class Activity
         public readonly ?string $description,
         public readonly ?string $startTime = null,
         public readonly ?string $endTime = null,
+        public readonly array $programReferences = ProgramReferences::NONE,
     ) {
     }
 
@@ -50,6 +52,7 @@ final class Activity
             'startTime' => $this->startTime,
             'endTime' => $this->endTime,
             'description' => $this->description,
+            'programReferences' => $this->programReferences,
         ];
     }
 }

@@ -31,6 +31,7 @@ final class LiveServiceTest extends TestCase
     private User $admin;
     private int $activityId;
     private int $efeActivityId;
+    private MemoryActivityStore $activities;
     private string $now = '2026-10-04 14:30:00';
 
     protected function setUp(): void
@@ -41,7 +42,7 @@ final class LiveServiceTest extends TestCase
         $this->admin = $this->user('LU1ADM', User::ADMINISTRATOR);
 
         $references = new MemoryReferenceStore();
-        $activities = new MemoryActivityStore($references);
+        $activities = $this->activities = new MemoryActivityStore($references);
         $dps = $references->create(1, 5, 'Parque Rivadavia', null);
         $efe = $references->create(2, 2, 'Día del Radioaficionado', null);
         $this->activityId = $activities->create($dps, 2026, '2026-10-04', '13:00', '2026-10-04', '18:00', null);
@@ -299,6 +300,33 @@ final class LiveServiceTest extends TestCase
         self::assertSame(1, substr_count($file['content'], '<STATION_CALLSIGN:8>LU2AOG/A '));
         self::assertSame(2, substr_count($file['content'], '<OPERATOR:6>LU2AOG '));
         $this->assertStatus(422, fn () => $this->service->adif($this->operator, $this->activityId, $this->operator->id, null, 'D-1'));
+    }
+
+    public function testTheAdifFileOfAProgramHasOnlyTheSelectedReference(): void
+    {
+        $this->sync([$this->save(self::ID_1)]);
+        $this->activities->rows[$this->activityId]['programReferences'] = [
+            'POTA' => ['AR-0001', 'AR-0002'],
+            'LLOTA' => ['LLAR-0001'],
+            'PPER' => ['AR-0001'],
+        ];
+        $adif = fn (?string $program, ?string $reference): array
+            => $this->service->adif($this->operator, $this->activityId, $this->operator->id, null, null, $program, $reference);
+
+        $pota = $adif('POTA', 'AR-0002');
+        self::assertSame('DPS-05_LU2AOG_20261004_POTA_AR-0002.adi', $pota['name']);
+        self::assertStringContainsString('<MY_SIG:4>POTA <MY_SIG_INFO:7>AR-0002 ', $pota['content']);
+        self::assertStringNotContainsString('AR-0001', $pota['content']);
+        self::assertStringContainsString('<MY_SIG:5>LLOTA <MY_SIG_INFO:9>LLAR-0001 ', $adif('LLOTA', 'LLAR-0001')['content']);
+
+        $pper = $adif('PPER', 'AR-0001')['content'];
+        self::assertStringContainsString('<MY_SIG_INFO:7>AR-0001 ', $pper);
+        self::assertStringNotContainsString('<MY_SIG:', $pper);
+        self::assertStringNotContainsString('MY_SIG', $adif(null, null)['content']);
+
+        $this->assertStatus(422, fn () => $adif('POTA', 'AR-0003'));
+        $this->assertStatus(422, fn () => $adif('POTA', null));
+        $this->assertStatus(422, fn () => $adif('SOTA', 'AR-0001'));
     }
 
     /**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adifTargets,
   adifUrl,
   bandOf,
   callInfo,
@@ -21,6 +22,22 @@ describe('the suffix of the ADIF file', () => {
   it('goes in the address only when there is one', () => {
     expect(adifUrl(7, 4)).not.toContain('suffix')
     expect(adifUrl(7, 4, 'J')).toContain('suffix=J')
+  })
+})
+
+describe('the program of the ADIF file', () => {
+  it('gives one file for each reference of each program', () => {
+    expect(adifTargets({ POTA: ['AR-0001', 'AR-0002'], LLOTA: ['LLAR-0001'], PPER: [] })).toEqual([
+      { program: 'POTA', reference: 'AR-0001' },
+      { program: 'POTA', reference: 'AR-0002' },
+      { program: 'LLOTA', reference: 'LLAR-0001' },
+    ])
+    expect(adifTargets(undefined)).toEqual([])
+  })
+
+  it('goes in the address only when there is one', () => {
+    expect(adifUrl(7, 4)).not.toContain('program')
+    expect(adifUrl(7, 4, '', { program: 'POTA', reference: 'AR-0001' })).toContain('program=POTA&reference=AR-0001')
   })
 })
 

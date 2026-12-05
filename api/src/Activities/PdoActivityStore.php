@@ -9,7 +9,7 @@ use PDO;
 
 final class PdoActivityStore implements ActivityStore
 {
-    private const SELECT = 'SELECT a.id AS activity_id, a.season, a.start_date, a.start_time, a.end_date, a.end_time, a.description AS activity_description,
+    private const SELECT = 'SELECT a.id AS activity_id, a.season, a.start_date, a.start_time, a.end_date, a.end_time, a.description AS activity_description, a.program_references,
             r.id, r.number, r.name, r.description, s.id AS series_id, s.code AS series_code, s.name AS series_name
         FROM activities a
         JOIN refs r ON r.id = a.reference_id
@@ -61,23 +61,23 @@ final class PdoActivityStore implements ActivityStore
         return $this->findOne(self::SELECT . ' WHERE a.reference_id = ? AND a.start_date = ?', [$referenceId, $startDate]);
     }
 
-    public function create(int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description): int
+    public function create(int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description, array $programReferences = ProgramReferences::NONE): int
     {
         $pdo = ($this->pdo)();
         $pdo->prepare(
-            'INSERT INTO activities (reference_id, season, start_date, start_time, end_date, end_time, description)
-             VALUES (?, ?, ?, ?, ?, ?, ?)'
-        )->execute([$referenceId, $season, $startDate, $startTime, $endDate, $endTime, $description]);
+            'INSERT INTO activities (reference_id, season, start_date, start_time, end_date, end_time, description, program_references)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$referenceId, $season, $startDate, $startTime, $endDate, $endTime, $description, self::json($programReferences)]);
 
         return (int) $pdo->lastInsertId();
     }
 
-    public function update(int $id, int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description): void
+    public function update(int $id, int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description, array $programReferences = ProgramReferences::NONE): void
     {
         ($this->pdo)()->prepare(
             'UPDATE activities SET reference_id = ?, season = ?, start_date = ?, start_time = ?, end_date = ?, end_time = ?,
-             description = ? WHERE id = ?'
-        )->execute([$referenceId, $season, $startDate, $startTime, $endDate, $endTime, $description, $id]);
+             description = ?, program_references = ? WHERE id = ?'
+        )->execute([$referenceId, $season, $startDate, $startTime, $endDate, $endTime, $description, self::json($programReferences), $id]);
     }
 
     public function delete(int $id): void
@@ -99,6 +99,14 @@ final class PdoActivityStore implements ActivityStore
         $statement->execute([$id]);
 
         return $statement->fetchColumn() !== false;
+    }
+
+    /**
+     * @param array<string, list<string>> $programReferences
+     */
+    private static function json(array $programReferences): ?string
+    {
+        return $programReferences === ProgramReferences::NONE ? null : json_encode($programReferences, JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -128,6 +136,10 @@ final class PdoActivityStore implements ActivityStore
             // TIME gives HH:MM:SS.
             startTime: $row['start_time'] === null ? null : substr($row['start_time'], 0, 5),
             endTime: $row['end_time'] === null ? null : substr($row['end_time'], 0, 5),
+            // MySQL changes the order of the keys.
+            programReferences: $row['program_references'] === null
+                ? ProgramReferences::NONE
+                : array_replace(ProgramReferences::NONE, json_decode($row['program_references'], true, flags: JSON_THROW_ON_ERROR)),
         );
     }
 }

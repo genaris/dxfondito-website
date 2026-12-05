@@ -97,6 +97,7 @@ All dates and times are in UTC.
 | `end_date`     | date           |                                                    |
 | `end_time`     | time, null     | UTC, on `end_date`. Null for an activity before migration 0004. |
 | `description`  | text, null     |                                                    |
+| `program_references` | JSON, null | The references in POTA, LLOTA and PPER (FR-ACT-9). Migration 0010. |
 
 `reference_id` and `start_date` are unique together.
 A reference can have more than one activity in a season (R-SEA-7).
@@ -316,6 +317,7 @@ The live page `/actividad/{id}/en-vivo` (FR-LIVE-1 to FR-LIVE-15). The code is i
 - `contact_count` of a log comes from `COUNT(*)` in the transaction of each change. A live log without contacts is deleted.
 - `logs.skipped_count` is the number of records of an uploaded file that were already in the live log (FR-LIVE-14).
 - The file of a live log, and the ADIF file of an operator (`GET /activities/{id}/adif`), come from the contacts (`AdifWriter`). The lengths of the fields are in bytes.
+- The ADIF file for a program has the reference in `MY_SIG_INFO` (FR-LIVE-16). `MY_SIG` has the name of the program for POTA and LLOTA. The rules of PPER ask only for `MY_SIG_INFO`.
 
 **Changes from the browser**
 
@@ -556,7 +558,7 @@ A visitor can use the public requests.
 | `GET /activities/{id}/live`                       | The activity, the active accounts with their station call signs, the live contacts and the contacts of the uploaded logs. With `since`, only the changes (section 5.3). |
 | `POST /activities/{id}/live/sync`                 | The changes of a browser (`changes`, `since`) and their results. |
 | `GET /activities/{id}/live/lookup`                | The help table of the live page.                  |
-| `GET /activities/{id}/adif`                       | The ADIF file of an operator (`operatorId`, optional `station`). For the operator and the administrators. |
+| `GET /activities/{id}/adif`                       | The ADIF file of an operator (`operatorId`, optional `station` and `suffix`, and `program` with `reference` for POTA, LLOTA or PPER). For the operator and the administrators. |
 | `GET /activities/{id}/qsl-templates`              | The templates of the activity.                    |
 | `GET /activities/{id}/qsl-templates/{operatorId}/image` | The image of the template.                  |
 | `POST /activities/{id}/qsl-templates/{operatorId}` | A new or changed template (multipart: `fields`, and `file` for a new image). |

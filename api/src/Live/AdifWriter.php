@@ -11,14 +11,20 @@ final class AdifWriter
 {
     /**
      * @param list<AdifRecord> $records
+     * @param array<string, string> $stationFields More fields of the station, the same for each record, such as MY_SIG_INFO.
      */
-    public static function write(array $records, string $now): string
+    public static function write(array $records, string $now, array $stationFields = []): string
     {
         $text = "ADIF export of the DX Fondito site\n"
             . self::field('ADIF_VER', '3.1.4')
             . self::field('CREATED_TIMESTAMP', str_replace(['-', ':'], '', $now))
             . self::field('PROGRAMID', 'DX Fondito')
             . "<EOH>\n";
+
+        $station = '';
+        foreach ($stationFields as $name => $value) {
+            $station .= self::field($name, $value);
+        }
 
         foreach ($records as $record) {
             $text .= self::field('CALL', $record->callSign)
@@ -32,6 +38,7 @@ final class AdifWriter
                 . self::field('NAME', $record->name)
                 . self::field('STATION_CALLSIGN', $record->station)
                 . self::field('OPERATOR', $record->operator)
+                . $station
                 . self::field('COMMENT', $record->notes === null ? null : self::oneLine($record->notes))
                 . "<EOR>\n";
         }

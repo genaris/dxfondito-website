@@ -6,10 +6,11 @@ namespace DxFondito\Tests\Activities;
 
 use DxFondito\Activities\Activity;
 use DxFondito\Activities\ActivityStore;
+use DxFondito\Activities\ProgramReferences;
 
 final class MemoryActivityStore implements ActivityStore
 {
-    /** @var array<int, array{referenceId: int, season: int, startDate: string, startTime: ?string, endDate: string, endTime: ?string, description: ?string}> */
+    /** @var array<int, array{referenceId: int, season: int, startDate: string, startTime: ?string, endDate: string, endTime: ?string, description: ?string, programReferences: array<string, list<string>>}> */
     public array $rows = [];
 
     /** @var array<int, true> The activities with logs. */
@@ -59,6 +60,7 @@ final class MemoryActivityStore implements ActivityStore
             $row['description'],
             $row['startTime'],
             $row['endTime'],
+            $row['programReferences'],
         );
     }
 
@@ -81,17 +83,17 @@ final class MemoryActivityStore implements ActivityStore
         return null;
     }
 
-    public function create(int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description): int
+    public function create(int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description, array $programReferences = ProgramReferences::NONE): int
     {
         $id = $this->nextId++;
-        $this->update($id, $referenceId, $season, $startDate, $startTime, $endDate, $endTime, $description);
+        $this->update($id, $referenceId, $season, $startDate, $startTime, $endDate, $endTime, $description, $programReferences);
 
         return $id;
     }
 
-    public function update(int $id, int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description): void
+    public function update(int $id, int $referenceId, int $season, string $startDate, ?string $startTime, string $endDate, ?string $endTime, ?string $description, array $programReferences = ProgramReferences::NONE): void
     {
-        $this->rows[$id] = compact('referenceId', 'season', 'startDate', 'startTime', 'endDate', 'endTime', 'description');
+        $this->rows[$id] = compact('referenceId', 'season', 'startDate', 'startTime', 'endDate', 'endTime', 'description', 'programReferences');
     }
 
     public function delete(int $id): void

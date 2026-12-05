@@ -19,6 +19,13 @@ export interface Reference {
   description: string | null
 }
 
+/** The programs of parks, squares and lakes with their own logs (FR-ACT-9). */
+export const PROGRAMS = ['POTA', 'LLOTA', 'PPER'] as const
+export type Program = (typeof PROGRAMS)[number]
+
+/** The references of an activity in each program, such as AR-0001. */
+export type ProgramReferences = Record<Program, string[]>
+
 export interface Activity {
   id: number
   /** Such as "DPS-01 (2026-05-10)". */
@@ -32,6 +39,7 @@ export interface Activity {
   startTime: string | null
   endTime: string | null
   description: string | null
+  programReferences: ProgramReferences
 }
 
 /** An activity of the list of a season, with its number of contacts (FR-PUB-13b). */
@@ -64,6 +72,7 @@ export interface ActivityData {
   endDate: string
   endTime: string
   description: string
+  programReferences: ProgramReferences
 }
 
 export function readSeasons(): Promise<Seasons> {
@@ -141,6 +150,14 @@ export function updateActivity(id: number, data: ActivityData): Promise<Activity
 
 export function deleteActivity(id: number): Promise<unknown> {
   return apiSend('DELETE', `/activities/${id}`)
+}
+
+/** The references that a user writes in one field, with commas or spaces between them. */
+export function splitReferences(text: string): string[] {
+  return text
+    .toUpperCase()
+    .split(/[\s,;]+/)
+    .filter((code) => code !== '')
 }
 
 /**

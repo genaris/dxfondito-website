@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activityDates, activitySchedule, argentinaHours, referenceCode, seasonOf } from './activities.ts'
+import { activityDates, activitySchedule, argentinaHours, referenceCode, seasonOf, splitReferences } from './activities.ts'
 
 describe('referenceCode', () => {
   it('gives two or more digits', () => {
@@ -47,5 +47,12 @@ describe('activitySchedule', () => {
     const activity = { startDate: '2026-10-04', endDate: '2026-10-04', startTime: null, endTime: null }
     expect(activitySchedule(activity)).toBe('2026-10-04 · horario a confirmar')
     expect(argentinaHours(activity)).toBeNull()
+  })
+})
+
+describe('splitReferences', () => {
+  it('reads one or more references of a field', () => {
+    expect(splitReferences(' ar-0001, AR-0002 ')).toEqual(['AR-0001', 'AR-0002'])
+    expect(splitReferences(' ')).toEqual([])
   })
 })

@@ -86,6 +86,9 @@ const FIELD_NAMES: Record<string, string> = {
   rstSent: 'RST enviado',
   rstRcvd: 'RST recibido',
   notes: 'Observaciones',
+  POTA: 'Referencias POTA',
+  LLOTA: 'Referencias LLOTA',
+  PPER: 'Referencias PPER',
 }
 
 export function actionName(action: string): string {
@@ -125,7 +128,7 @@ export function detailLines(entry: AuditEntry): string[] {
     'user.create': ['name', 'email', 'role'],
     'reference.create': ['name', 'description'],
     'reference.delete': ['name'],
-    'activity.create': ['name', 'startTime', 'endDate', 'endTime', 'description'],
+    'activity.create': ['name', 'startTime', 'endDate', 'endTime', 'description', 'POTA', 'LLOTA', 'PPER'],
     'activity.delete': ['name'],
     'log.upload': ['fileName', 'operator', 'contacts', 'skipped'],
     'live-log.create': ['operator'],

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { listAccounts } from '../accounts.ts'
 import type { Account } from '../accounts.ts'
+import type { ProgramReferences } from '../activities.ts'
 import { formatUtc } from '../audit.ts'
 import { AdifLinks } from './AdifLinks.tsx'
 import {
@@ -28,11 +29,13 @@ type ListState = { kind: 'loading' } | { kind: 'ready'; logs: Log[] } | { kind: 
 export function LogsSection({
   activityId,
   series,
+  programReferences,
   user,
   onChange,
 }: {
   activityId: number
   series: string
+  programReferences: ProgramReferences
   user: User
   onChange: () => void
 }) {
@@ -151,22 +154,37 @@ export function LogsSection({
           </table>
         </div>
       )}
-      {list.kind === 'ready' && <OperatorAdifLinks activityId={activityId} series={series} logs={list.logs} />}
+      {list.kind === 'ready' && (
+        <OperatorAdifLinks activityId={activityId} series={series} programReferences={programReferences} logs={list.logs} />
+      )}
     </section>
   )
 }
 
 /**
- * The ADIF file of each operator, for QRZ.com and LdA: all contacts of the operator in the activity, of the live
+ * The ADIF file of each operator, for QRZ.com, LdA or a program: all contacts of the operator in the activity, of the live
  * log and of the uploaded logs (FR-LIVE-13). For the operator and the administrators.
  */
-function OperatorAdifLinks({ activityId, series, logs }: { activityId: number; series: string; logs: Log[] }) {
+function OperatorAdifLinks({
+  activityId,
+  series,
+  programReferences,
+  logs,
+}: {
+  activityId: number
+  series: string
+  programReferences: ProgramReferences
+  logs: Log[]
+}) {
   const operators = new Map(logs.filter((log) => log.canManage).map((log) => [log.operator.id, log.operator.callSign]))
   if (operators.size === 0) return null
   return (
-    <AdifLinks activityId={activityId} series={series} operators={[...operators].map(([id, label]) => ({ id, label }))}>
-      <span>ADIF para QRZ y LdA:</span>
-    </AdifLinks>
+    <AdifLinks
+      activityId={activityId}
+      series={series}
+      programReferences={programReferences}
+      operators={[...operators].map(([id, label]) => ({ id, label }))}
+    />
   )
 }
 

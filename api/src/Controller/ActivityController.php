@@ -123,6 +123,7 @@ final class ActivityController
             $request->string('endDate'),
             $request->string('endTime'),
             $request->string('description'),
+            $request->body['programReferences'] ?? [],
         );
 
         return Response::json($activity->publicData(), 201);
@@ -143,6 +144,7 @@ final class ActivityController
             $request->string('endDate'),
             $request->string('endTime'),
             $request->string('description'),
+            $request->body['programReferences'] ?? [],
         );
 
         return Response::json($activity->publicData());

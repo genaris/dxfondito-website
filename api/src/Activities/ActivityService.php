@@ -11,7 +11,7 @@ use DxFondito\Auth\User;
 use DxFondito\Http\HttpException;
 
 /**
- * The administration of the activities (FR-ACT-1 to FR-ACT-8).
+ * The administration of the activities (FR-ACT-1 to FR-ACT-9).
  */
 final class ActivityService
 {
@@ -42,14 +42,16 @@ final class ActivityService
         string $endDate,
         string $endTime,
         ?string $description,
+        mixed $programReferences = [],
     ): Activity {
         $reference = $this->reference($referenceId);
         [$startDate, $endDate] = self::checkDates($startDate, $endDate);
         [$startTime, $endTime] = self::checkTimes($startDate, $startTime, $endDate, $endTime);
         $description = TextInput::description($description);
+        $programReferences = ProgramReferences::check($programReferences);
         $this->requireFreeStart($referenceId, $startDate, null);
 
-        $id = $this->activities->create($referenceId, self::seasonOf($startDate), $startDate, $startTime, $endDate, $endTime, $description);
+        $id = $this->activities->create($referenceId, self::seasonOf($startDate), $startDate, $startTime, $endDate, $endTime, $description, $programReferences);
         $activity = $this->find($id);
         $this->audit->record($actor->id, AuditLog::ACTIVITY_CREATE, $id, [
             'label' => $activity->label(),
@@ -58,7 +60,7 @@ final class ActivityService
             'endDate' => $endDate,
             'endTime' => $endTime,
             'description' => $description,
-        ]);
+        ] + array_filter(ProgramReferences::texts($programReferences)));
 
         return $activity;
     }
@@ -77,12 +79,14 @@ final class ActivityService
         string $endDate,
         string $endTime,
         ?string $description,
+        mixed $programReferences = [],
     ): Activity {
         $activity = $this->find($id);
         $reference = $this->reference($referenceId);
         [$startDate, $endDate] = self::checkDates($startDate, $endDate);
         [$startTime, $endTime] = self::checkTimes($startDate, $startTime, $endDate, $endTime);
         $description = TextInput::description($description);
+        $programReferences = ProgramReferences::check($programReferences);
         $this->requireFreeStart($referenceId, $startDate, $id);
 
         $changes = Changes::between(
@@ -93,7 +97,7 @@ final class ActivityService
                 'endDate' => $activity->endDate,
                 'endTime' => $activity->endTime,
                 'description' => $activity->description,
-            ],
+            ] + ProgramReferences::texts($activity->programReferences),
             [
                 'reference' => $reference->referenceCode(),
                 'startDate' => $startDate,
@@ -101,13 +105,13 @@ final class ActivityService
                 'endDate' => $endDate,
                 'endTime' => $endTime,
                 'description' => $description,
-            ],
+            ] + ProgramReferences::texts($programReferences),
         );
         if ($changes === []) {
             return $activity;
         }
 
-        $this->activities->update($id, $referenceId, self::seasonOf($startDate), $startDate, $startTime, $endDate, $endTime, $description);
+        $this->activities->update($id, $referenceId, self::seasonOf($startDate), $startDate, $startTime, $endDate, $endTime, $description, $programReferences);
         $this->audit->record($actor->id, AuditLog::ACTIVITY_UPDATE, $id, [
             'label' => $activity->label(),
             'changes' => $changes,

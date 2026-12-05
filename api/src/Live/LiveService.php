@@ -138,10 +138,20 @@ final class LiveService
      * @param string|null $station Only the contacts of this station call sign, such as LU2AOG/A.
      * @param string|null $suffix The suffix of the station in this file, such as D for an EFE activity away from home.
      *     Only for the contacts without a suffix. The stored contacts do not change.
+     * @param string|null $program POTA, LLOTA or PPER: the file is for this program (FR-LIVE-16).
+     * @param string|null $reference The reference of the activity in the program. One file has one reference: POTA
+     *     needs a log for each park.
      * @return array{name: string, content: string}
      */
-    public function adif(User $actor, int $activityId, int $operatorId, ?string $station, ?string $suffix = null): array
-    {
+    public function adif(
+        User $actor,
+        int $activityId,
+        int $operatorId,
+        ?string $station,
+        ?string $suffix = null,
+        ?string $program = null,
+        ?string $reference = null,
+    ): array {
         $activity = $this->activity($activityId);
         if (!$actor->isAdministrator() && $actor->id !== $operatorId) {
             throw new HttpException(403, 'Only the operator or an administrator can do this');
@@ -152,6 +162,9 @@ final class LiveService
             if (preg_match('/^[A-Z0-9]{1,4}$/', $suffix) !== 1) {
                 throw new HttpException(422, 'The suffix is not valid');
             }
+        }
+        if ($program !== null && !in_array($reference, $activity->programReferences[$program] ?? [], true)) {
+            throw new HttpException(422, 'The activity does not have this reference');
         }
         $records = $this->live->operatorRecords($activity->id, $operator->id);
         if ($station !== null) {
@@ -168,13 +181,20 @@ final class LiveService
         }
 
         $name = sprintf(
-            '%s_%s_%s.adi',
+            '%s_%s_%s%s.adi',
             $activity->reference->referenceCode(),
             str_replace('/', '-', $fileStation),
             str_replace('-', '', $activity->startDate),
+            $program === null ? '' : '_' . $program . '_' . $reference,
         );
+        $stationFields = match ($program) {
+            null => [],
+            // The rules of PPER ask only for MY_SIG_INFO.
+            'PPER' => ['MY_SIG_INFO' => $reference],
+            default => ['MY_SIG' => $program, 'MY_SIG_INFO' => $reference],
+        };
 
-        return ['name' => $name, 'content' => AdifWriter::write($records, $this->utcNow()->format('Y-m-d H:i:s'))];
+        return ['name' => $name, 'content' => AdifWriter::write($records, $this->utcNow()->format('Y-m-d H:i:s'), $stationFields)];
     }
 
     /**

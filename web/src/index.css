@@ -1711,7 +1711,8 @@ circle.map-region {
   font-weight: 500;
 }
 
-.live label.checkbox {
+.live label.checkbox,
+.live label.inline-field {
   flex-direction: row;
   align-items: center;
   gap: 0.5rem;

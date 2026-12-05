@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
+  PROGRAMS,
   activitySchedule,
   createActivity,
   deleteActivity,
@@ -8,17 +9,25 @@ import {
   readReferences,
   readSeasons,
   seasonOf,
+  splitReferences,
   updateActivity,
 } from '../../activities.ts'
-import type { Activity, Reference } from '../../activities.ts'
+import type { Activity, Program, Reference } from '../../activities.ts'
 import { changeError } from '../../messages.ts'
 import { href } from '../../router.ts'
 import { SeasonSelect } from '../../SeasonSelect.tsx'
 
+/** An example, and the form of one reference, of each program. */
+const PROGRAM_FIELDS: Record<Program, { example: string; form: string }> = {
+  POTA: { example: 'AR-0001', form: '[A-Za-z]{2}-[0-9]{4,5}' },
+  LLOTA: { example: 'LLAR-0001', form: '[Ll]{2}[A-Za-z]{2}-[0-9]{4,5}' },
+  PPER: { example: 'AR-5000', form: '[A-Za-z]{2}-[0-9]{4,5}' },
+}
+
 type ListState = { kind: 'loading' } | { kind: 'ready'; activities: Activity[] } | { kind: 'error' }
 
 /**
- * The administration of the activities (FR-ACT-1 to FR-ACT-8).
+ * The administration of the activities (FR-ACT-1 to FR-ACT-9).
  */
 export function ActivitiesAdminPage() {
   const [seasons, setSeasons] = useState<number[]>([])
@@ -188,6 +197,11 @@ function ActivityForm({
   const [startTime, setStartTime] = useState(activity?.startTime ?? '')
   const [endTime, setEndTime] = useState(activity?.endTime ?? '')
   const [description, setDescription] = useState(activity?.description ?? '')
+  const [codes, setCodes] = useState<Record<Program, string>>({
+    POTA: activity?.programReferences.POTA.join(', ') ?? '',
+    LLOTA: activity?.programReferences.LLOTA.join(', ') ?? '',
+    PPER: activity?.programReferences.PPER.join(', ') ?? '',
+  })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -211,7 +225,12 @@ function ActivityForm({
     }
     setBusy(true)
     setError(null)
-    const data = { referenceId, startDate, startTime, endDate, endTime, description }
+    const programReferences = {
+      POTA: splitReferences(codes.POTA),
+      LLOTA: splitReferences(codes.LLOTA),
+      PPER: splitReferences(codes.PPER),
+    }
+    const data = { referenceId, startDate, startTime, endDate, endTime, description, programReferences }
     try {
       onDone(activity ? await updateActivity(activity.id, data) : await createActivity(data))
     } catch (failure) {
@@ -279,6 +298,24 @@ function ActivityForm({
           rows={3}
         />
       </label>
+      {PROGRAMS.map((program) => {
+        const { example, form } = PROGRAM_FIELDS[program]
+        return (
+          <label key={program}>
+            Referencias {program} (opcional)
+            <input
+              value={codes[program]}
+              onChange={(event) => setCodes({ ...codes, [program]: event.target.value })}
+              placeholder={example}
+              pattern={`\\s*${form}([\\s,;]+${form})*[\\s,;]*`}
+              title={`Una o más referencias como ${example}, separadas por comas`}
+            />
+          </label>
+        )
+      })}
+      <p className="hint">
+        Si hay más de una, van separadas por comas. En PPER, un parque lleva su referencia POTA, y una plaza, la de LdA.
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}

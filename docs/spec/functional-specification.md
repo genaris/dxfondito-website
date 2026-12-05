@@ -225,6 +225,8 @@ The call sign of the user identifies the account.
 - **FR-ACT-5a** The system refuses two activities with the same reference and the same start date.
 - **FR-ACT-7** An administrator can change the data of an activity.
 - **FR-ACT-8** An administrator can delete an activity only when it has no logs.
+- **FR-ACT-9** An activity has optional references in three programs: POTA, LLOTA and PPER (Parques y Plazas en Radio, of LdA). It can have more than one reference in a program, such as a park in a different park.
+  In PPER, a park has its POTA reference, and a square has a reference of LdA.
 
 ### 6.4 Logs
 
@@ -381,6 +383,8 @@ The upload of ADIF files stays (section 6.4).
 - **FR-LIVE-14** The summary of an upload (FR-LOG-10) shows the records that are already in the live log of the operator: the same base call sign, two minutes or less apart.
   The user saves them or leaves them out. The original file stays complete, and the log shows the number of records that the user left out.
 - **FR-LIVE-15** The record of actions has the start of each live log, and each correction and deletion of a live contact. A new contact has no entry: an activity has some hundreds.
+- **FR-LIVE-16** If the activity has references of FR-ACT-9, the user selects the program and the reference of the ADIF file of FR-LIVE-13. The reference goes in `MY_SIG_INFO`.
+  One file has one reference of one program: the programs do not share logs, and POTA needs a log for each park.
 
 ## 7. Constraints
 

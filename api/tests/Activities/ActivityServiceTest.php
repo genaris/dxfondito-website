@@ -190,6 +190,32 @@ final class ActivityServiceTest extends TestCase
         $this->assertStatus(409, fn () => $this->activities->delete($this->admin, $id));
     }
 
+    public function testKeepsTheReferencesOfTheProgramsAndRecordsTheirChanges(): void
+    {
+        $activity = $this->activities->create($this->admin, $this->dps01, '2026-05-10', '13:00', '2026-05-10', '20:00', null, [
+            'LLOTA' => ['LLAR-0001'],
+            'POTA' => [' ar-0001', 'AR-0002', 'AR-0001'],
+        ]);
+
+        self::assertSame(['POTA' => ['AR-0001', 'AR-0002'], 'LLOTA' => ['LLAR-0001'], 'PPER' => []], $activity->programReferences);
+        self::assertSame('AR-0001, AR-0002', $this->audit->entries[0]['detail']['POTA']);
+        self::assertArrayNotHasKey('PPER', $this->audit->entries[0]['detail']);
+
+        $this->activities->update($this->admin, $activity->id, $this->dps01, '2026-05-10', '13:00', '2026-05-10', '20:00', null, [
+            'POTA' => ['AR-0001', 'AR-0002'],
+            'PPER' => ['AR-5000'],
+        ]);
+
+        self::assertSame(['LLOTA' => ['LLAR-0001', null], 'PPER' => [null, 'AR-5000']], $this->audit->entries[1]['detail']['changes']);
+    }
+
+    public function testRefusesAnIncorrectReferenceOfAProgram(): void
+    {
+        foreach ([['POTA' => ['LLAR-0001']], ['LLOTA' => ['AR-0001']], ['PPER' => ['5000']], ['SOTA' => ['AR-0001']], 'AR-0001'] as $references) {
+            $this->assertStatus(422, fn () => $this->activities->create($this->admin, $this->dps01, '2026-05-10', '13:00', '2026-05-10', '20:00', null, $references));
+        }
+    }
+
     private function assertStatus(int $status, callable $action): void
     {
         try {
