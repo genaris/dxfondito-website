@@ -3,11 +3,9 @@ import { readActivities } from '../activities.ts'
 import type { Activity } from '../activities.ts'
 import lu2aog from '../assets/activators/lu2aog.webp'
 import lu2aoz from '../assets/activators/lu2aoz.webp'
-import lu4alt from '../assets/activators/lu4alt.webp'
 import lu5aea from '../assets/activators/lu5aea.webp'
 import lu7bmw from '../assets/activators/lu7bmw.webp'
 import lu9als from '../assets/activators/lu9als.webp'
-import lw7eah from '../assets/activators/lw7eah.webp'
 import membrete from '../assets/membrete-puestos-de-salud.jpg'
 import { CALENDAR, levelName, longDate, PROGRAM, todayUtc } from '../program.ts'
 import { href } from '../router.ts'
@@ -20,10 +18,8 @@ const ACTIVATORS = [
   { callSign: 'LU2AOZ', logo: lu2aoz },
   { callSign: 'LU9ALS', logo: lu9als },
   { callSign: 'LU5AEA', logo: lu5aea },
-  { callSign: 'LW7EAH', logo: lw7eah },
   { callSign: 'LU2AOG', logo: lu2aog },
   { callSign: 'LU7BMW', logo: lu7bmw },
-  { callSign: 'LU4ALT', logo: lu4alt },
 ]
 
 /**
