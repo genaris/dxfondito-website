@@ -20,8 +20,8 @@ interface Card {
 }
 
 /**
- * The special rankings of a season below the ranking (FR-PUB-16): fulls, pokers, hattricks, all QSOs and the QSOs
- * of each band. Each card shows the first lines and opens the full list.
+ * The special rankings of a season below the ranking (FR-PUB-16): fulls, pokers, hattricks, all QSOs, the QSOs
+ * of each band and the QSOs with each operator. Each card shows the first lines and opens the full list.
  */
 export function SpecialRankings({ rankings }: { rankings: Rankings }) {
   const cards: Card[] = [
@@ -63,6 +63,14 @@ export function SpecialRankings({ rankings }: { rankings: Rankings }) {
       description: `Todos los contactos de la temporada en la banda de ${bandName(band)}.`,
       unit: 'QSOs',
       empty: `Todavía no hay contactos en ${bandName(band)}.`,
+      rows,
+    })),
+    ...rankings.operators.map(({ operator, rows }) => ({
+      key: `operator-${operator}`,
+      title: `QSOs con ${operator}`,
+      description: `Todos los contactos de la temporada con ${operator}, en todas las bandas y actividades.`,
+      unit: 'QSOs',
+      empty: `Todavía no hay contactos con ${operator}.`,
       rows,
     })),
   ]

@@ -80,17 +80,21 @@ final class Calculator
     public const RANKING_BANDS = ['2m', '10m', '40m'];
 
     /**
-     * The special rankings of one season (FR-PUB-16): all QSOs, fulls, pokers, hattricks and QSOs for each band.
+     * The special rankings of one season (FR-PUB-16): all QSOs, fulls, pokers, hattricks, QSOs for each band and
+     * QSOs with each operator.
      * Each ranking has only the participants with a count. Equal counts give the same position, as the ranking.
      *
      * @param iterable<array{callSign: string, activityId: int, operatorId: int, operatorCallSign: string, band: ?string, qsos: int}> $tallies
      * @param list<string> $bands
-     * @return array{qsos: list<array{position: int, callSign: string, count: int}>, full: list<array{position: int, callSign: string, count: int}>, poker: list<array{position: int, callSign: string, count: int}>, hattrick: list<array{position: int, callSign: string, count: int}>, bands: list<array{band: string, rows: list<array{position: int, callSign: string, count: int}>}>}
+     * @return array{qsos: list<array{position: int, callSign: string, count: int}>, full: list<array{position: int, callSign: string, count: int}>, poker: list<array{position: int, callSign: string, count: int}>, hattrick: list<array{position: int, callSign: string, count: int}>, bands: list<array{band: string, rows: list<array{position: int, callSign: string, count: int}>}>, operators: list<array{operator: string, rows: list<array{position: int, callSign: string, count: int}>}>}
      */
     public static function specialRankings(iterable $tallies, array $bands): array
     {
         $qsos = [];
         $bandQsos = array_fill_keys($bands, []);
+        // The QSOs of each participant with each operator, in all bands and activities (FR-PUB-16f).
+        $operatorQsos = [];
+        $operatorCallSigns = [];
         // The operators of each activity: the operators with a contact in it (FR-ACT-2a).
         $activityOperators = [];
         // The operators that each participant contacted in each activity.
@@ -101,6 +105,8 @@ final class Calculator
             if ($tally['band'] !== null && isset($bandQsos[$tally['band']])) {
                 $bandQsos[$tally['band']][$callSign] = ($bandQsos[$tally['band']][$callSign] ?? 0) + $tally['qsos'];
             }
+            $operatorQsos[$tally['operatorId']][$callSign] = ($operatorQsos[$tally['operatorId']][$callSign] ?? 0) + $tally['qsos'];
+            $operatorCallSigns[$tally['operatorId']] = $tally['operatorCallSign'];
             $activityOperators[$tally['activityId']][$tally['operatorId']] = $tally['operatorCallSign'];
             $contacted[$callSign][$tally['activityId']][$tally['operatorId']] = true;
         }
@@ -139,7 +145,26 @@ final class Calculator
                 static fn (string $band): array => ['band' => $band, 'rows' => self::countRanking($bandQsos[$band])],
                 $bands,
             ),
+            // The operators in alphabetical order.
+            'operators' => array_map(
+                static fn (int $operatorId): array => [
+                    'operator' => $operatorCallSigns[$operatorId],
+                    'rows' => self::countRanking($operatorQsos[$operatorId]),
+                ],
+                array_keys(self::sortedByValue($operatorCallSigns)),
+            ),
         ];
+    }
+
+    /**
+     * @param array<int, string> $values
+     * @return array<int, string> The same keys, in the order of the values.
+     */
+    private static function sortedByValue(array $values): array
+    {
+        asort($values, SORT_STRING);
+
+        return $values;
     }
 
     /**

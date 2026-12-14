@@ -37,6 +37,8 @@ export interface SpecialRankings {
   hattrick: SpecialRow[]
   /** The QSOs of each band, such as '40m'. */
   bands: { band: string; rows: SpecialRow[] }[]
+  /** The QSOs with each operator of the season, in all bands and activities. The operators in alphabetical order. */
+  operators: { operator: string; rows: SpecialRow[] }[]
 }
 
 /** A contact of a participant. Each contact has its QSL card (D-27). */

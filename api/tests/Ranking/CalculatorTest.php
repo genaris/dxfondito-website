@@ -286,6 +286,24 @@ final class CalculatorTest extends TestCase
         self::assertSame(3, $rankings['qsos'][0]['count']);
     }
 
+    public function testTheQsosWithEachOperatorInAllBandsAndActivities(): void
+    {
+        $rankings = Calculator::specialRankings([
+            $this->tally('LU2ABC', 1, 2, operatorCallSign: 'LU9OP', qsos: 2),
+            $this->tally('LU2ABC', 2, 2, operatorCallSign: 'LU9OP', band: '2m'),
+            $this->tally('CX1AA', 1, 2, operatorCallSign: 'LU9OP', qsos: 4),
+            $this->tally('CX1AA', 1, 1, operatorCallSign: 'LU5OP'),
+        ], []);
+
+        self::assertSame([
+            ['operator' => 'LU5OP', 'rows' => [['position' => 1, 'callSign' => 'CX1AA', 'count' => 1]]],
+            ['operator' => 'LU9OP', 'rows' => [
+                ['position' => 1, 'callSign' => 'CX1AA', 'count' => 4],
+                ['position' => 2, 'callSign' => 'LU2ABC', 'count' => 3],
+            ]],
+        ], $rankings['operators']);
+    }
+
     /**
      * @return array{callSign: string, activityId: int, operatorId: int, operatorCallSign: string, band: ?string, qsos: int}
      */

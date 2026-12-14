@@ -193,6 +193,8 @@ The call sign of the user identifies the account.
   Thus a poker is also a hattrick, and a full can also be a hattrick or a poker.
 - **FR-PUB-16d** The rankings of QSOs for each band count all contacts of the participant in the season in the bands of 2 m, 10 m and 40 m.
   A contact with a frequency and no band gets the band of its frequency.
+- **FR-PUB-16f** The rankings of QSOs with each operator count all contacts of the participant with that operator in the season, in all bands and activities.
+  Each operator with a contact in the season has a ranking. The operators are in alphabetical order.
 - **FR-PUB-16e** Each special ranking has only the participants with a count, in the order of the count, from high to low.
   Equal counts give the same position, as in the ranking (FR-PUB-5). Each special ranking shows its first 10 lines, and a visitor can open all lines.
 
@@ -453,7 +455,7 @@ The group made these decisions on 2026-10-01.
 | D-30     | The certificate shows the call sign and the full name of the participant, not the date. The certificate by e-mail can have a name of the address book: a participant that is not in the official lists gets a certificate with a name. The saved templates keep the box of the date for the name. Decision of 2026-10-13. |
 | D-29     | The QSL mailer sends on request of an administrator, through the SMTP server of the host, from one mailbox of the group. One message for each participant and activity. The logs give the addresses, and an address book corrects them. Decision of 2026-10-05. |
 | D-31     | The operators enter the contacts on a live page of the system, also without a connection for some minutes. All signed-in users enter the contacts of all operators there (FR-LIVE-2). The page keeps the changes in the browser and sends them later. The upload of ADIF files stays, and the system warns about records already in the live log (FR-LIVE-14). Decision of 2026-10-22. |
-| D-32     | The special rankings of a season: QSOs, fulls, pokers, hattricks and QSOs for each band (FR-PUB-16). A hattrick and a poker are "three or more" and "four or more" operators. A full needs two or more operators in the activity, and for an operator of the activity, all the other operators. Decision of 2026-12-14. |
+| D-32     | The special rankings of a season: QSOs, fulls, pokers, hattricks and QSOs for each band (FR-PUB-16). A hattrick and a poker are "three or more" and "four or more" operators. A full needs two or more operators in the activity, and for an operator of the activity, all the other operators. Each operator of the season has a ranking of QSOs; the logs give the operators. Decision of 2026-12-14. |
 | D-27     | Each contact gives a QSL card, with the template of its operator for its activity. Only the first contact with a reference in a season gives a point (FR-QSL-7, R-OPR-5). This replaces D-9 for the QSL cards, and D-24. Decision of 2026-10-02. |
 
 ## 9. Open questions
