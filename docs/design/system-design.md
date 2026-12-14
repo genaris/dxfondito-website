@@ -248,6 +248,24 @@ The browser divides the ranking and the activity list into pages (FR-PUB-4a, FR-
 - The home page, the program and the administration need all activities of a season.
 - A season has some hundred participants at most. The full answer is small.
 
+The special rankings (FR-PUB-16) read one line for each participant, activity, operator and band:
+
+```sql
+SELECT c.base_call_sign, c.activity_id, l.operator_id, u.call_sign AS operator_call_sign, c.band,
+       CASE WHEN c.band IS NULL THEN c.frequency END AS band_frequency, COUNT(*) AS qsos
+FROM activities a
+JOIN contacts c ON c.activity_id = a.id
+JOIN logs l ON l.id = c.log_id
+JOIN users u ON u.id = l.operator_id
+WHERE a.season = :season
+GROUP BY c.base_call_sign, c.activity_id, l.operator_id, u.call_sign, c.band, band_frequency;
+```
+
+- A line without a band has the frequency. PHP gives the band of the frequency (`Live\Band`). The lines with a band need no frequency.
+- The operators of an activity are the operators of its lines (FR-ACT-2a).
+- The base call sign of the account of the operator finds the operator among the participants of the activity (FR-PUB-16b).
+- `Ranking\Calculator::specialRankings` counts the QSOs, the fulls, the pokers and the hattricks, with the positions of the ranking.
+
 The participant page and the certificates need the first contacts (section 4.3).
 For them, the API reads the contacts with their activity, reference and log operator,
 and calculates the first contacts in PHP (`Ranking\Calculator`).
@@ -530,6 +548,7 @@ A visitor can use the public requests.
 | ------------------------------------------------------ | ---------------------------------------------- |
 | `GET /seasons`                                         | The list of seasons and the current season.    |
 | `GET /seasons/{season}/ranking`                        | The ranking of the season, and the levels with a certificate template (`certificateLevels`). |
+| `GET /seasons/{season}/special-rankings`               | The special rankings of the season (FR-PUB-16): `qsos`, `full`, `poker`, `hattrick`, and `bands` with the rows of each band. Each row has `position`, `callSign` and `count`. |
 | `GET /seasons/{season}/activities`                     | All activities of the season, each with `contactCount`. The list shows those with contacts to a visitor, and all to a signed-in user (FR-PUB-13b). |
 | `GET /activities/{id}`                                 | The activity, its operators, `participantCount`, `newParticipantCount`, and all its `contacts` in the order of time, each with `qsl`. |
 | `GET /participants/{call}`                             | The seasons, points, activities, certificates. Each certificate has `available`: true if its level has a template for the season. Each season has all `contacts`, each with `point` (true for the first contact with the reference) and `qsl`. |

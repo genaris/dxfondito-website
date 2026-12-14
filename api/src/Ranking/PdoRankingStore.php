@@ -6,6 +6,8 @@ namespace DxFondito\Ranking;
 
 use Closure;
 use DxFondito\Activities\Reference;
+use DxFondito\CallSign;
+use DxFondito\Live\Band;
 use DxFondito\Logs\Frequency;
 use PDO;
 
@@ -76,6 +78,35 @@ final class PdoRankingStore implements RankingStore
                 'callSign' => $row['base_call_sign'],
                 'activityId' => (int) $row['activity_id'],
                 'qsoAt' => $row['qso_at'],
+            ],
+            $statement->fetchAll(),
+        );
+    }
+
+    public function seasonTallies(int $season): array
+    {
+        // A record with only a FREQ field has no band: the frequency gives it. The other lines need no frequency,
+        // thus one line for each band, not for each frequency.
+        $statement = ($this->pdo)()->prepare(
+            'SELECT c.base_call_sign, c.activity_id, l.operator_id, u.call_sign AS operator_call_sign, c.band,
+                    CASE WHEN c.band IS NULL THEN c.frequency END AS band_frequency, COUNT(*) AS qsos
+             FROM activities a
+             JOIN contacts c ON c.activity_id = a.id
+             JOIN logs l ON l.id = c.log_id
+             JOIN users u ON u.id = l.operator_id
+             WHERE a.season = ?
+             GROUP BY c.base_call_sign, c.activity_id, l.operator_id, u.call_sign, c.band, band_frequency'
+        );
+        $statement->execute([$season]);
+
+        return array_map(
+            static fn (array $row): array => [
+                'callSign' => $row['base_call_sign'],
+                'activityId' => (int) $row['activity_id'],
+                'operatorId' => (int) $row['operator_id'],
+                'operatorCallSign' => CallSign::base($row['operator_call_sign']),
+                'band' => $row['band'] ?? ($row['band_frequency'] === null ? null : Band::of($row['band_frequency'])),
+                'qsos' => (int) $row['qsos'],
             ],
             $statement->fetchAll(),
         );

@@ -3,10 +3,11 @@ import { readSeasons } from '../activities.ts'
 import type { Seasons } from '../activities.ts'
 import { certificateFileName, certificateUrl } from '../certificates.ts'
 import { Pagination } from '../components/Pagination.tsx'
+import { SpecialRankings, SPECIALS_ID } from '../components/SpecialRankings.tsx'
 import { pageItems } from '../pagination.ts'
 import { levelClass, levelName } from '../program.ts'
-import { readRanking, searchRanking } from '../ranking.ts'
-import type { Ranking } from '../ranking.ts'
+import { readRanking, readSpecialRankings, searchRanking } from '../ranking.ts'
+import type { Ranking, SpecialRankings as Specials } from '../ranking.ts'
 import { href, navigate } from '../router.ts'
 import { SeasonSelect } from '../SeasonSelect.tsx'
 import { usePagination } from '../usePagination.ts'
@@ -14,11 +15,14 @@ import { usePagination } from '../usePagination.ts'
 type State = { kind: 'loading' } | { kind: 'ready'; ranking: Ranking } | { kind: 'error' }
 
 /**
- * The ranking of a season (FR-PUB-1 to FR-PUB-7). Without a season in the path, the current season.
+ * The ranking of a season (FR-PUB-1 to FR-PUB-7), and below it the special rankings (FR-PUB-16).
+ * Without a season in the path, the current season.
  */
 export function RankingPage({ season }: { season: number | null }) {
   const [seasons, setSeasons] = useState<Seasons | null>(null)
   const [state, setState] = useState<State>({ kind: 'loading' })
+  // The special rankings are not necessary for the ranking: without them, the page shows only the ranking.
+  const [specials, setSpecials] = useState<Specials | null>(null)
   const [search, setSearch] = useState('')
   const selected = season ?? seasons?.current ?? null
 
@@ -39,6 +43,11 @@ export function RankingPage({ season }: { season: number | null }) {
       .catch(() => {
         if (active) setState({ kind: 'error' })
       })
+    readSpecialRankings(selected)
+      .then((result) => {
+        if (active) setSpecials(result)
+      })
+      .catch(() => {})
     return () => {
       active = false
     }
@@ -49,8 +58,23 @@ export function RankingPage({ season }: { season: number | null }) {
       ? [selected, ...seasons.seasons]
       : (seasons?.seasons ?? [])
 
+  const showSpecials = state.kind === 'ready' && state.ranking.rows.length > 0 && specials !== null
+
   return (
     <>
+      {showSpecials && (
+        <button
+          type="button"
+          className="specials-banner"
+          onClick={() => document.getElementById(SPECIALS_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          <span>
+            <strong>Hattricks, pokers, fulls:</strong> premios especiales y curiosidades de la temporada{' '}
+            {specials.season}
+          </span>
+          <span aria-hidden="true">↓</span>
+        </button>
+      )}
       <div className="title-row">
         <h2>Ranking {selected ?? ''}</h2>
         {state.kind === 'ready' && state.ranking.rows.length > 0 && (
@@ -68,6 +92,7 @@ export function RankingPage({ season }: { season: number | null }) {
       {state.kind === 'ready' && state.ranking.rows.length > 0 && (
         <RankingTable ranking={state.ranking} search={search} onSearch={setSearch} />
       )}
+      {showSpecials && <SpecialRankings rankings={specials} />}
     </>
   )
 }
@@ -82,7 +107,8 @@ function RankingTable({
   onSearch: (text: string) => void
 }) {
   const rows = searchRanking(ranking.rows, search)
-  const { page, size, top, goTo, changeSize, reset } = usePagination()
+  // The ranking starts with 50 lines on each page: the special rankings are below it.
+  const { page, size, top, goTo, changeSize, reset } = usePagination({ remember: false })
   return (
     <>
       <label className="inline-field search">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseCallSign, searchRanking } from './ranking.ts'
+import { bandName, baseCallSign, searchRanking } from './ranking.ts'
 import type { RankingRow } from './ranking.ts'
 
 function row(position: number, callSign: string): RankingRow {
@@ -26,5 +26,13 @@ describe('baseCallSign', () => {
     expect(baseCallSign('lu1abc/p')).toBe('LU1ABC')
     expect(baseCallSign('CX/LU1ABC')).toBe('LU1ABC')
     expect(baseCallSign('LU1AB/LU2CD')).toBe('LU1AB')
+  })
+})
+
+describe('bandName', () => {
+  it('puts a space between the number and the unit', () => {
+    expect(bandName('40m')).toBe('40 m')
+    expect(bandName('70cm')).toBe('70 cm')
+    expect(bandName('1.25m')).toBe('1.25 m')
   })
 })

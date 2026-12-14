@@ -61,19 +61,121 @@ final class Calculator
             ];
         }
 
-        // The order of the points, from high to low. Equal points: alphabetical order (FR-PUB-5).
-        usort($rows, static fn (array $a, array $b): int => [$b['points'], $a['callSign']] <=> [$a['points'], $b['callSign']]);
+        return array_map(
+            static fn (array $row): array => $row + [
+                'levels' => array_values(array_filter($levels, static fn (int $level): bool => $row['points'] >= $level)),
+            ],
+            self::positions($rows, 'points'),
+        );
+    }
+
+    /** The minimum number of operators of an activity for a full (FR-PUB-16b). */
+    public const FULL_OPERATORS = 2;
+
+    /** The operators of a hattrick and of a poker: this number of operators or more (FR-PUB-16c). */
+    public const HATTRICK_OPERATORS = 3;
+    public const POKER_OPERATORS = 4;
+
+    /** The bands of the rankings of QSOs for each band (FR-PUB-16d). */
+    public const RANKING_BANDS = ['2m', '10m', '40m'];
+
+    /**
+     * The special rankings of one season (FR-PUB-16): all QSOs, fulls, pokers, hattricks and QSOs for each band.
+     * Each ranking has only the participants with a count. Equal counts give the same position, as the ranking.
+     *
+     * @param iterable<array{callSign: string, activityId: int, operatorId: int, operatorCallSign: string, band: ?string, qsos: int}> $tallies
+     * @param list<string> $bands
+     * @return array{qsos: list<array{position: int, callSign: string, count: int}>, full: list<array{position: int, callSign: string, count: int}>, poker: list<array{position: int, callSign: string, count: int}>, hattrick: list<array{position: int, callSign: string, count: int}>, bands: list<array{band: string, rows: list<array{position: int, callSign: string, count: int}>}>}
+     */
+    public static function specialRankings(iterable $tallies, array $bands): array
+    {
+        $qsos = [];
+        $bandQsos = array_fill_keys($bands, []);
+        // The operators of each activity: the operators with a contact in it (FR-ACT-2a).
+        $activityOperators = [];
+        // The operators that each participant contacted in each activity.
+        $contacted = [];
+        foreach ($tallies as $tally) {
+            $callSign = $tally['callSign'];
+            $qsos[$callSign] = ($qsos[$callSign] ?? 0) + $tally['qsos'];
+            if ($tally['band'] !== null && isset($bandQsos[$tally['band']])) {
+                $bandQsos[$tally['band']][$callSign] = ($bandQsos[$tally['band']][$callSign] ?? 0) + $tally['qsos'];
+            }
+            $activityOperators[$tally['activityId']][$tally['operatorId']] = $tally['operatorCallSign'];
+            $contacted[$callSign][$tally['activityId']][$tally['operatorId']] = true;
+        }
+
+        $full = [];
+        $poker = [];
+        $hattrick = [];
+        foreach ($contacted as $callSign => $activities) {
+            $callSign = (string) $callSign;
+            foreach ($activities as $activityId => $operators) {
+                $operatorCount = count($operators);
+                if ($operatorCount >= self::HATTRICK_OPERATORS) {
+                    $hattrick[$callSign] = ($hattrick[$callSign] ?? 0) + 1;
+                }
+                if ($operatorCount >= self::POKER_OPERATORS) {
+                    $poker[$callSign] = ($poker[$callSign] ?? 0) + 1;
+                }
+                $all = $activityOperators[$activityId];
+                if (count($all) < self::FULL_OPERATORS) {
+                    continue;
+                }
+                // An operator of the activity has no contact with the same station: the full is the other operators.
+                $others = array_filter($all, static fn (string $operator): bool => $operator !== $callSign);
+                if ($others !== [] && array_diff_key($others, $operators) === []) {
+                    $full[$callSign] = ($full[$callSign] ?? 0) + 1;
+                }
+            }
+        }
+
+        return [
+            'qsos' => self::countRanking($qsos),
+            'full' => self::countRanking($full),
+            'poker' => self::countRanking($poker),
+            'hattrick' => self::countRanking($hattrick),
+            'bands' => array_map(
+                static fn (string $band): array => ['band' => $band, 'rows' => self::countRanking($bandQsos[$band])],
+                $bands,
+            ),
+        ];
+    }
+
+    /**
+     * @param array<string, int> $counts The count of each call sign.
+     * @return list<array{position: int, callSign: string, count: int}>
+     */
+    private static function countRanking(array $counts): array
+    {
+        $rows = [];
+        foreach ($counts as $callSign => $count) {
+            $rows[] = ['callSign' => (string) $callSign, 'count' => $count];
+        }
+
+        return self::positions($rows, 'count');
+    }
+
+    /**
+     * The lines in the order of the value, from high to low, each with its position. Equal values: alphabetical
+     * order and the same position. The next position skips the shared positions: 1, 1, 3 (FR-PUB-5).
+     *
+     * @template T of array{callSign: string}
+     * @param list<T> $rows
+     * @return list<array<string, mixed>>
+     */
+    private static function positions(array $rows, string $field): array
+    {
+        usort($rows, static fn (array $a, array $b): int => [$b[$field], $a['callSign']] <=> [$a[$field], $b['callSign']]);
 
         $position = 0;
-        $previousPoints = null;
+        $previous = null;
         foreach ($rows as $index => $row) {
-            if ($row['points'] !== $previousPoints) {
+            if ($row[$field] !== $previous) {
                 $position = $index + 1;
-                $previousPoints = $row['points'];
+                $previous = $row[$field];
             }
-            $rows[$index] = ['position' => $position] + $row + [
-                'levels' => array_values(array_filter($levels, static fn (int $level): bool => $row['points'] >= $level)),
-            ];
+            $rows[$index] = ['position' => $position] + $row;
         }
 
         return $rows;

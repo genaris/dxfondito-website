@@ -826,6 +826,90 @@ button.link {
   margin: 0.25rem 0 0.75rem;
 }
 
+/* Special rankings below the ranking (FR-PUB-16) */
+
+.specials-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-left: 5px solid var(--yellow);
+  border-radius: var(--radius);
+  background: var(--surface-alt);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.specials-banner:hover {
+  background: color-mix(in srgb, var(--yellow) 14%, var(--surface-alt));
+}
+
+.specials-banner strong {
+  color: var(--blue);
+}
+
+@media (prefers-color-scheme: dark) {
+  .specials-banner strong {
+    color: var(--yellow);
+  }
+}
+
+.specials {
+  margin-top: 2.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.specials > h2 {
+  margin-bottom: 0.25rem;
+}
+
+.specials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.special-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  border-top: 4px solid var(--sky);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.special-card h3 {
+  margin: 0;
+}
+
+.special-card .hint {
+  margin: 0;
+}
+
+.special-card button.link {
+  align-self: flex-start;
+}
+
+.special-table {
+  width: 100%;
+}
+
+.special-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
 /* Small screens */
 
 @media (max-width: 720px) {

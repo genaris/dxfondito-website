@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DxFondito\Tests\Templates;
 
+use DxFondito\CallSign;
 use DxFondito\Ranking\ContactRow;
 use DxFondito\Ranking\RankingStore;
 
@@ -36,6 +37,25 @@ final class MemoryRankingStore implements RankingStore
         }
 
         return array_values($first);
+    }
+
+    public function seasonTallies(int $season): array
+    {
+        $tallies = [];
+        foreach ($this->bySeason($season) as $row) {
+            $key = $row->baseCallSign . '|' . $row->activityId . '|' . $row->operatorId . '|' . $row->band;
+            $tallies[$key] ??= [
+                'callSign' => $row->baseCallSign,
+                'activityId' => $row->activityId,
+                'operatorId' => $row->operatorId,
+                'operatorCallSign' => CallSign::base($row->operatorCallSign),
+                'band' => $row->band,
+                'qsos' => 0,
+            ];
+            $tallies[$key]['qsos']++;
+        }
+
+        return array_values($tallies);
     }
 
     public function byParticipant(string $baseCallSign): array

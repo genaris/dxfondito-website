@@ -192,6 +192,121 @@ final class CalculatorTest extends TestCase
         ], $callSigns);
     }
 
+    public function testTheQsoRankingCountsAllContacts(): void
+    {
+        $rankings = Calculator::specialRankings([
+            $this->tally('LU2ABC', 1, 1, qsos: 3),
+            $this->tally('LU2ABC', 2, 1, qsos: 2),
+            $this->tally('CX1AA', 1, 2, qsos: 5),
+            $this->tally('LU9ABC', 1, 1, qsos: 1),
+        ], []);
+
+        self::assertSame([
+            ['position' => 1, 'callSign' => 'CX1AA', 'count' => 5],
+            ['position' => 1, 'callSign' => 'LU2ABC', 'count' => 5],
+            ['position' => 3, 'callSign' => 'LU9ABC', 'count' => 1],
+        ], $rankings['qsos']);
+    }
+
+    public function testAFullIsAContactWithAllOperatorsOfAnActivity(): void
+    {
+        $rankings = Calculator::specialRankings([
+            // Activity 1 has three operators. LU2ABC contacted all of them, CX1AA only two.
+            $this->tally('LU2ABC', 1, 1),
+            $this->tally('LU2ABC', 1, 2),
+            $this->tally('LU2ABC', 1, 3),
+            $this->tally('CX1AA', 1, 1),
+            $this->tally('CX1AA', 1, 2),
+            // Activity 2 has two operators: two contacts are a full.
+            $this->tally('LU2ABC', 2, 1),
+            $this->tally('LU2ABC', 2, 2),
+            $this->tally('CX1AA', 2, 1),
+            $this->tally('CX1AA', 2, 2),
+            // Activity 3 has one operator: no full.
+            $this->tally('LU2ABC', 3, 1),
+        ], []);
+
+        self::assertSame([
+            ['position' => 1, 'callSign' => 'LU2ABC', 'count' => 2],
+            ['position' => 2, 'callSign' => 'CX1AA', 'count' => 1],
+        ], $rankings['full']);
+    }
+
+    public function testTheFullOfAnOperatorOfTheActivityIsTheOtherOperators(): void
+    {
+        $rankings = Calculator::specialRankings([
+            // LU1OP is operator 1 and contacted operators 2 and 3 of the same activity.
+            $this->tally('CX1AA', 1, 1),
+            $this->tally('LU1OP', 1, 2, operatorCallSign: 'LU2OP'),
+            $this->tally('LU1OP', 1, 3, operatorCallSign: 'LU3OP'),
+        ], []);
+
+        self::assertSame([['position' => 1, 'callSign' => 'LU1OP', 'count' => 1]], $rankings['full']);
+    }
+
+    public function testAPokerIsAlsoAHattrick(): void
+    {
+        $tallies = [];
+        // Activity 1: LU2ABC contacted four operators, CX1AA three. Activity 2: LU2ABC contacted three of five.
+        foreach ([1, 2, 3, 4] as $operator) {
+            $tallies[] = $this->tally('LU2ABC', 1, $operator);
+        }
+        foreach ([1, 2, 3] as $operator) {
+            $tallies[] = $this->tally('CX1AA', 1, $operator);
+            $tallies[] = $this->tally('LU2ABC', 2, $operator);
+        }
+        $tallies[] = $this->tally('LU9ABC', 2, 4);
+        $tallies[] = $this->tally('LU9ABC', 2, 5);
+        $rankings = Calculator::specialRankings($tallies, []);
+
+        self::assertSame([['position' => 1, 'callSign' => 'LU2ABC', 'count' => 1]], $rankings['poker']);
+        self::assertSame([
+            ['position' => 1, 'callSign' => 'LU2ABC', 'count' => 2],
+            ['position' => 2, 'callSign' => 'CX1AA', 'count' => 1],
+        ], $rankings['hattrick']);
+        // Activity 1 has four operators: the poker of LU2ABC is also a full.
+        self::assertSame([['position' => 1, 'callSign' => 'LU2ABC', 'count' => 1]], $rankings['full']);
+    }
+
+    public function testTheQsosOfEachBand(): void
+    {
+        $rankings = Calculator::specialRankings([
+            $this->tally('LU2ABC', 1, 1, band: '40m', qsos: 2),
+            $this->tally('LU2ABC', 1, 2, band: '40m'),
+            $this->tally('CX1AA', 1, 1, band: '2m'),
+            $this->tally('CX1AA', 1, 1, band: '20m'),
+            $this->tally('CX1AA', 1, 1, band: null),
+        ], ['2m', '10m', '40m']);
+
+        self::assertSame([
+            ['band' => '2m', 'rows' => [['position' => 1, 'callSign' => 'CX1AA', 'count' => 1]]],
+            ['band' => '10m', 'rows' => []],
+            ['band' => '40m', 'rows' => [['position' => 1, 'callSign' => 'LU2ABC', 'count' => 3]]],
+        ], $rankings['bands']);
+        self::assertSame(3, $rankings['qsos'][0]['count']);
+    }
+
+    /**
+     * @return array{callSign: string, activityId: int, operatorId: int, operatorCallSign: string, band: ?string, qsos: int}
+     */
+    private function tally(
+        string $callSign,
+        int $activityId,
+        int $operatorId,
+        ?string $operatorCallSign = null,
+        ?string $band = '40m',
+        int $qsos = 1,
+    ): array {
+        return [
+            'callSign' => $callSign,
+            'activityId' => $activityId,
+            'operatorId' => $operatorId,
+            'operatorCallSign' => $operatorCallSign ?? 'LU' . $operatorId . 'OP',
+            'band' => $band,
+            'qsos' => $qsos,
+        ];
+    }
+
     private function reference(string $callSign, string $code): array
     {
         [$series, $number] = explode('-', $code);

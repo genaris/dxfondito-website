@@ -54,6 +54,21 @@ final class RankingController
     }
 
     /**
+     * The special rankings of a season (FR-PUB-16): all QSOs, fulls, pokers, hattricks and QSOs for each band.
+     *
+     * @param array<string, string> $params
+     */
+    public function specialRankings(array $params): Response
+    {
+        $season = PathId::season($params);
+
+        return Response::json(['season' => $season] + Calculator::specialRankings(
+            $this->store->seasonTallies($season),
+            Calculator::RANKING_BANDS,
+        ));
+    }
+
+    /**
      * The call signs of the contacts of a season, for the statistics of the entities.
      *
      * @param array<string, string> $params

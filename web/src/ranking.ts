@@ -18,6 +18,27 @@ export interface Ranking {
   rows: RankingRow[]
 }
 
+/** A line of a special ranking (FR-PUB-16): the count of QSOs, fulls, pokers or hattricks. */
+export interface SpecialRow {
+  position: number
+  callSign: string
+  count: number
+}
+
+/** The special rankings of a season (FR-PUB-16). Each ranking has only the participants with a count. */
+export interface SpecialRankings {
+  season: number
+  qsos: SpecialRow[]
+  /** The participant contacted all operators of an activity with two or more operators. */
+  full: SpecialRow[]
+  /** The participant contacted four or more operators of an activity. */
+  poker: SpecialRow[]
+  /** The participant contacted three or more operators of an activity. */
+  hattrick: SpecialRow[]
+  /** The QSOs of each band, such as '40m'. */
+  bands: { band: string; rows: SpecialRow[] }[]
+}
+
 /** A contact of a participant. Each contact has its QSL card (D-27). */
 export interface ParticipantContact {
   id: number
@@ -58,6 +79,15 @@ export interface Participant {
 
 export function readRanking(season: number): Promise<Ranking> {
   return apiGet<Ranking>(`/seasons/${season}/ranking`)
+}
+
+export function readSpecialRankings(season: number): Promise<SpecialRankings> {
+  return apiGet<SpecialRankings>(`/seasons/${season}/special-rankings`)
+}
+
+/** The text of a band for a visitor, such as '40 m' for '40m'. */
+export function bandName(band: string): string {
+  return band.replace(/^([\d.]+)(c?m)$/, '$1 $2')
 }
 
 export function readParticipant(callSign: string): Promise<Participant> {
